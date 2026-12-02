@@ -135,7 +135,7 @@ Create a shared `WebRTCConnection` with a signaling factory, call `connect()`, t
 | `WebRTCRpcRequester(connection, service_name, name=None, ack_timeout=2.0, schema=None)` | Calls a peer service. |
 | `WebRTCRpcResponder(connection, service_name, name=None, schema=None)` | Responds for a peer service. |
 
-`role` accepts `"mesh"` (default, connect every participant), `"host"` (accept clients), or `"client"` (connect to hosts, not other clients). Stream writes go to all connected peers; RPC replies are routed back to the requesting peer.
+`role` accepts `"mesh"` (default, connect every participant), `"host"` (accept clients), or `"client"` (connect to hosts, not other clients). A host creates SDP offers and clients answer; mesh peers select the offerer by peer ID. Stream writes go to all connected peers; RPC replies are routed back to the requesting peer.
 
 `WebRTCOptions` configures STUN/TURN, codecs, media-channel use, and connection behavior. `WebRTCTurnServer` describes a TURN URL and credentials.
 

@@ -138,7 +138,7 @@ WebRTC is browser-only and uses a signaling channel to establish a separate WebR
 | `sendVideoTrack(track, topic)` / `sendAudioTrack(track, topic)` | Publishes a browser `MediaStreamTrack`. |
 | `receiveVideoTrack(topic, peerId?)` / `receiveAudioTrack(topic, peerId?)` | Resolves with a remote media track, optionally from a specific peer. |
 
-The connection option `role` accepts `'mesh'` (default, connect every participant), `'host'` (accept clients), or `'client'` (connect to hosts, not other clients). Stream writes go to all connected peers; RPC replies return to the requester.
+The connection option `role` accepts `'mesh'` (default, connect every participant), `'host'` (accept clients), or `'client'` (connect to hosts, not other clients). A host creates SDP offers and clients answer; mesh peers select the offerer by peer ID. Stream writes go to all connected peers; RPC replies return to the requester.
 
 `WebRtcOptions` configures STUN servers, TURN servers, ICE policy, data-channel ordering and retransmits, media-channel use, JPEG quality, and negotiated media topics.
 

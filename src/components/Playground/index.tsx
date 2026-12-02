@@ -589,71 +589,55 @@ export default function Playground(): React.ReactElement {
   }, [example.peer, sessionId]);
 
   const pythonCommand = useMemo(() => {
-    const unixIceShape = forceTurn
-      ? '{stun_servers:.stunServers,turn_servers:.turnServers,ice_transport_policy:"relay"}'
-      : '{stun_servers:.stunServers,turn_servers:.turnServers}';
-    const powershellIceShape = forceTurn
-      ? '@{stun_servers=$i.stunServers; turn_servers=$i.turnServers; ice_transport_policy="relay"}'
-      : '@{stun_servers=$i.stunServers; turn_servers=$i.turnServers}';
-    const unixSetup = `SERVER="${SERVER_URL}"
-SESSION="${sessionId}"
-ICE=$(curl -fsS "$SERVER/ice/$SESSION" | jq -c '${unixIceShape}')`;
-    const powershellSetup = `$Server = "${SERVER_URL}"
-$Session = "${sessionId}"
-$i = Invoke-RestMethod "$Server/ice/$Session"
-$ice = ${powershellIceShape} | ConvertTo-Json -Compress -Depth 5
-$IceFile = Join-Path $PWD 'ice-options.json'
-[IO.File]::WriteAllText($IceFile, $ice)`;
-
     const commands: Partial<Record<ExampleId, {unix: string; powershell: string; tool: string}>> = {
       'stream-writer': {
         tool: 'magpie-read-webrtc',
-        unix: `magpie-read-webrtc "$SESSION" ${TOPIC} \\
-  --signaling "$SERVER/signal" --webrtc-options "$ICE"`,
-        powershell: `magpie-read-webrtc.exe $Session ${TOPIC} \`
-  --signaling "$Server/signal" --webrtc-options "@$IceFile"`,
+        unix: `magpie-read-webrtc "${sessionId}" ${TOPIC} \\
+  --role client --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
+        powershell: `magpie-read-webrtc.exe "${sessionId}" ${TOPIC} \`
+  --role client --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
       },
       'stream-reader': {
         tool: 'magpie-write-webrtc',
-        unix: `magpie-write-webrtc "$SESSION" ${TOPIC} '{"message":"Hello from Python"}' \\
-  --rate 1 --signaling "$SERVER/signal" --webrtc-options "$ICE"`,
-        powershell: `magpie-write-webrtc.exe $Session ${TOPIC} '{"message":"Hello from Python"}' \`
-  --rate 1 --signaling "$Server/signal" --webrtc-options "@$IceFile"`,
+        unix: `magpie-write-webrtc "${sessionId}" ${TOPIC} '{"message":"Hello from Python"}' \\
+  --rate 1 --role host --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
+        powershell: `magpie-write-webrtc.exe "${sessionId}" ${TOPIC} '{"message":"Hello from Python"}' \`
+  --rate 1 --role host --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
       },
       'rpc-responder': {
         tool: 'magpie-request-webrtc',
-        unix: `magpie-request-webrtc "$SESSION" ${SERVICE} '{"action":"echo","value":42}' \\
-  --signaling "$SERVER/signal" --webrtc-options "$ICE"`,
-        powershell: `magpie-request-webrtc.exe $Session ${SERVICE} '{"action":"echo","value":42}' \`
-  --signaling "$Server/signal" --webrtc-options "@$IceFile"`,
+        unix: `magpie-request-webrtc "${sessionId}" ${SERVICE} '{"action":"echo","value":42}' \\
+  --role client --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
+        powershell: `magpie-request-webrtc.exe "${sessionId}" ${SERVICE} '{"action":"echo","value":42}' \`
+  --role client --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
       },
       'video-viewer': {
         tool: 'magpie-video-capture-webrtc',
-        unix: `magpie-video-capture-webrtc "$SESSION" ${VIDEO_TOPIC} \\
-  --signaling "$SERVER/signal" --webrtc-options "$ICE"`,
-        powershell: `magpie-video-capture-webrtc.exe $Session ${VIDEO_TOPIC} \`
-  --signaling "$Server/signal" --webrtc-options "@$IceFile"`,
+        unix: `magpie-video-capture-webrtc "${sessionId}" ${VIDEO_TOPIC} \\
+  --role host --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
+        powershell: `magpie-video-capture-webrtc.exe "${sessionId}" ${VIDEO_TOPIC} \`
+  --role host --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
       },
       'video-capture': {
         tool: 'magpie-video-viewer-webrtc',
-        unix: `magpie-video-viewer-webrtc "$SESSION" ${VIDEO_TOPIC} \\
-  --signaling "$SERVER/signal" --webrtc-options "$ICE"`,
-        powershell: `magpie-video-viewer-webrtc.exe $Session ${VIDEO_TOPIC} \`
-  --signaling "$Server/signal" --webrtc-options "@$IceFile"`,
+        unix: `magpie-video-viewer-webrtc "${sessionId}" ${VIDEO_TOPIC} \\
+  --role client --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
+        powershell: `magpie-video-viewer-webrtc.exe "${sessionId}" ${VIDEO_TOPIC} \`
+  --role client --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
       },
       'audio-player': {
         tool: 'magpie-audio-capture-webrtc',
-        unix: `magpie-audio-capture-webrtc "$SESSION" ${AUDIO_TOPIC} \\
-  --signaling "$SERVER/signal" --webrtc-options "$ICE"`,
-        powershell: `magpie-audio-capture-webrtc.exe $Session ${AUDIO_TOPIC} \`
-  --signaling "$Server/signal" --webrtc-options "@$IceFile"`,
+        unix: `magpie-audio-capture-webrtc "${sessionId}" ${AUDIO_TOPIC} \\
+  --role host --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
+        powershell: `magpie-audio-capture-webrtc.exe "${sessionId}" ${AUDIO_TOPIC} \`
+  --role host --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
       },
       'audio-capture': {
         tool: 'magpie-audio-player-webrtc',
-        unix: `magpie-audio-player-webrtc "$SESSION" ${AUDIO_TOPIC} \\
-  --signaling "$SERVER/signal" --webrtc-options "$ICE"`,
-        powershell: `magpie-audio-player-webrtc.exe $Session ${AUDIO_TOPIC} \`
-  --signaling "$Server/signal" --webrtc-options "@$IceFile"`,
+        unix: `magpie-audio-player-webrtc "${sessionId}" ${AUDIO_TOPIC} \\
+  --role client --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
+        powershell: `magpie-audio-player-webrtc.exe "${sessionId}" ${AUDIO_TOPIC} \`
+  --role client --signaling "${SERVER_URL}/signal" --ice-config auto -v`,
       },
     };
 
@@ -661,10 +645,10 @@ $IceFile = Join-Path $PWD 'ice-options.json'
     if (!command) return null;
     return {
       tool: command.tool,
-      unix: `${unixSetup}\n\n${command.unix}`,
-      powershell: `${powershellSetup}\n\n${command.powershell}`,
+      unix: command.unix,
+      powershell: command.powershell,
     };
-  }, [exampleId, forceTurn, sessionId]);
+  }, [exampleId, sessionId]);
 
   const revealPythonCommand = useCallback(() => {
     pythonPanelRef.current?.scrollIntoView({behavior: 'smooth', block: 'center'});

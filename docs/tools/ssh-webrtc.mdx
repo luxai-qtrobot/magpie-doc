@@ -1,0 +1,93 @@
+---
+title: SSH over WebRTC
+description: Reach remote machines through WebRTC without exposing SSH to the Internet.
+---
+
+# SSH over WebRTC
+
+MAGPIE carries a standard OpenSSH connection over a reliable, ordered WebRTC data channel. WebRTC supplies NAT traversal and peer-to-peer connectivity; OpenSSH still supplies host and user authentication, encryption, terminal behavior, forwarding, and file transfer. The remote SSH daemon remains local and needs no public inbound port.
+
+```mermaid
+flowchart LR
+    C[ssh / scp / VS Code] --> P[magpie-ssh-webrtc]
+    P -. signaling .-> S[HTTP, MQTT, or ZMQ signaling]
+    S -. signaling .-> H[magpie-ssh-server-webrtc]
+    P ==>|WebRTC data channel| H
+    H --> D[localhost:22 / sshd]
+```
+
+## Quickstart
+
+Install WebRTC support on both machines:
+
+```bash
+pip install "luxai-magpie[webrtc]"
+```
+
+On the robot or remote machine, start the host with its session-scoped peer key:
+
+```bash
+magpie-ssh-server-webrtc robot-01 \
+  --signaling https://cloud.example/private/signal \
+  --http-headers @/etc/magpie/peer-headers.json \
+  --ice-config auto
+```
+
+The JSON file contains the signaling authorization header:
+
+```json
+{"Authorization":"Bearer PEER_API_KEY"}
+```
+
+On the client, connect with the normal OpenSSH options after the session ID:
+
+```bash
+magpie-ssh-webrtc \
+  --signaling https://cloud.example/private/signal \
+  --http-header "Authorization: Bearer PEER_API_KEY" \
+  --ice-config auto \
+  robot-01 -l developer
+```
+
+MAGPIE options must appear before `robot-01`; OpenSSH options and the remote command follow it. The server uses the `host` role, each client uses `client`, and every client receives an independent WebRTC connection and SSH tunnel. Several clients may therefore connect to one server concurrently.
+
+The server forwards to `127.0.0.1:22` by default. Use `--sshd-host`, `--sshd-port`, and `--max-sessions` to change the target or concurrent-session limit.
+
+## Use standard SSH features
+
+Port forwarding and remote commands work through the same wrapper:
+
+```bash
+# Local port forwarding
+magpie-ssh-webrtc [MAGPIE_OPTIONS] robot-01 -L 8080:localhost:80 -N
+
+# SOCKS proxy
+magpie-ssh-webrtc [MAGPIE_OPTIONS] robot-01 -D 1080 -N
+
+# Run one command
+magpie-ssh-webrtc [MAGPIE_OPTIONS] robot-01 -- uname -a
+```
+
+For `ssh`, `scp`, `rsync`, SFTP, and VS Code Remote SSH, define a `ProxyCommand` in `~/.ssh/config`:
+
+```sshconfig
+Host robot-webrtc
+    HostName robot-01
+    User developer
+    ProxyCommand magpie-ssh-webrtc --proxy --signaling https://cloud.example/private/signal --http-headers @C:/secure/magpie-headers.json --ice-config auto %h
+```
+
+Then use ordinary tools:
+
+```bash
+ssh robot-webrtc
+scp local.txt robot-webrtc:/tmp/
+```
+
+## Signaling and security
+
+The SSH tools accept the same signaling controls as other WebRTC CLIs: repeatable `--http-header`, JSON `--http-headers`, automatic or explicit `--ice-config`, `--mqtt-params`, ZeroMQ `--bind` and `--zmq-multiplex`, plus advanced `--webrtc-options`.
+
+The signaling peer key authorizes entry to the WebRTC session; it does not replace SSH authentication. Prefer SSH public keys, keep peer keys outside command history in permission-restricted files, scope each key to the required session, and rotate or revoke it independently from SSH credentials.
+
+WebRTC is usually the lower-latency choice. [SSH over MQTT](./ssh-mqtt) remains useful where networks block WebRTC or UDP.

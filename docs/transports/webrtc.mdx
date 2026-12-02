@@ -31,7 +31,7 @@ The `role` setting controls which participants connect:
 - `host`: accepts links from clients, typically for a robot, service, or media source.
 - `client`: connects to hosts but not to other clients, typically for callers or viewers.
 
-Use one host and multiple clients when several applications consume the same service. `connect()` returns when the first peer is ready; additional peers may join later. Stream writers publish to all connected peers, while RPC acknowledgements and replies return only to the requester. Connected remote IDs are available through `peer_ids` in Python, `peerIds()` in C++, and `peerIds` in TypeScript.
+Use one host and multiple clients when several applications consume the same service. The host creates each SDP offer and the client answers it, so the negotiation direction is deterministic. Mesh peers choose the offerer using their peer IDs. `connect()` returns when the first peer is ready; additional peers may join later. Stream writers publish to all connected peers, while RPC acknowledgements and replies return only to the requester. Connected remote IDs are available through `peer_ids` in Python, `peerIds()` in C++, and `peerIds` in TypeScript.
 
 ## Choose signaling
 
@@ -112,6 +112,43 @@ MAGPIE.js WebRTC uses browser APIs and is not available in Node.js.
 Create `WebRtcStreamWriter`/`WebRtcStreamReader` and `WebRTCRpcRequester`/`WebRTCRpcResponder` from the connected peer just as you create components from a shared MQTT connection.
 
 For multi-peer ZeroMQ signaling, enable multiplex mode on the bound signaler and every connecting participant. The legacy PAIR mode supports two-peer setups.
+
+## Use the WebRTC command-line tools
+
+The Python package includes stream, RPC, video, audio, and SSH tools that accept the same connection options. When an HTTP signaling service provides ICE configuration, `--ice-config auto` fetches the matching short-lived STUN/TURN settings automatically:
+
+```bash
+magpie-read-webrtc robot-01 robot/state \
+  --role client \
+  --signaling https://cloud.example/signal \
+  --ice-config auto
+```
+
+For a protected session, pass its peer key as an HTTP header. The header is sent to both signaling and the derived ICE endpoint:
+
+```bash
+magpie-video-viewer-webrtc robot-camera /camera/color/image \
+  --role client \
+  --signaling https://cloud.example/private/signal \
+  --http-header "Authorization: Bearer PEER_API_KEY" \
+  --ice-config auto
+```
+
+| Option | Purpose |
+|---|---|
+| `--signaling URL` | Selects HTTP(S), MQTT, or ZeroMQ signaling. |
+| `--role mesh\|host\|client` | Selects the peer topology and offer/answer direction. |
+| `--http-header "Name: value"` | Adds one repeatable HTTP header. |
+| `--http-headers JSON\|@FILE` | Loads several HTTP headers from JSON. |
+| `--ice-config auto\|URL` | Fetches ICE settings from the signaling service or an explicit endpoint. |
+| `--webrtc-options JSON\|@FILE` | Sets advanced or static WebRTC options, including codecs and ICE policy. |
+| `--mqtt-params JSON\|@FILE` | Configures MQTT signaling. |
+| `--bind` / `--zmq-multiplex` | Configures ZeroMQ signaling and multi-peer rooms. |
+| `--timeout SECONDS` | Sets signaling and ICE request timeouts. |
+
+With `auto`, a URL ending in `/signal` maps to `/ice/{session}` and `/private/signal` maps to `/private/ice/{session}`. An explicit ICE URL may contain `{session_id}`. Explicit `stun_servers` or `turn_servers` in `--webrtc-options` override fetched values.
+
+See [Command-line tools](../tools/cli) for the complete tool family and [SSH over WebRTC](../tools/ssh-webrtc) for remote shells, forwarding, and VS Code Remote SSH.
 
 ## Data channels and media tracks
 

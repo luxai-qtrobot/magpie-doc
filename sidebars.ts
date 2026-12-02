@@ -52,6 +52,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'ai/mcp',
         'tools/cli',
+        'tools/ssh-webrtc',
         'tools/ssh-mqtt',
       ],
     },

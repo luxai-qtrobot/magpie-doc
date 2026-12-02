@@ -51,19 +51,33 @@ magpie-read-mqtt mqtts://broker.example.com:8883 'robot/#' \
 Both peers use the same session ID and signaling service:
 
 ```bash
-pip install "luxai-magpie[webrtc,mqtt]"
+pip install "luxai-magpie[webrtc]"
 
 magpie-write-webrtc robot-01 robot/state '{"ready":true}' \
-  --signaling mqtts://broker.example.com:8883
+  --role host --signaling https://cloud.example/signal --ice-config auto
 
 magpie-read-webrtc robot-01 robot/state \
-  --signaling mqtts://broker.example.com:8883 --pretty
+  --role client --signaling https://cloud.example/signal --ice-config auto --pretty
 
 magpie-request-webrtc robot-01 robot/actions '{"action":"status"}' \
-  --signaling https://signal.example.com/webrtc --pretty
+  --role client --signaling https://cloud.example/signal --ice-config auto --pretty
 ```
 
-Use a `tcp://` signaling endpoint for ZeroMQ and add `--bind` to one peer. For an authenticated HTTP relay, provide fixed headers with `--http-headers @headers.json`.
+`--ice-config auto` fetches the session's STUN/TURN settings from the HTTP service, so no manual ICE request or temporary JSON file is needed. For an authenticated relay, add a repeatable header with `--http-header "Authorization: Bearer PEER_API_KEY"`, or load a JSON object with `--http-headers @headers.json`.
+
+`--webrtc-options JSON|@FILE` remains available for static or advanced settings such as codecs, media topics, and `ice_transport_policy`. Use `--mqtt-params` with MQTT signaling. Use a `tcp://` endpoint plus `--bind` for ZeroMQ signaling, and enable `--zmq-multiplex` on every participant in a multi-peer room.
+
+The WebRTC tool family includes:
+
+| Task | Commands |
+|---|---|
+| Streams | `magpie-write-webrtc`, `magpie-read-webrtc` |
+| RPC | `magpie-request-webrtc` |
+| Video | `magpie-video-capture-webrtc`, `magpie-video-viewer-webrtc` |
+| Audio | `magpie-audio-capture-webrtc`, `magpie-audio-player-webrtc` |
+| SSH | `magpie-ssh-server-webrtc`, `magpie-ssh-webrtc` |
+
+See [WebRTC](../transports/webrtc) for all shared connection options and [SSH over WebRTC](./ssh-webrtc) for terminal, file-transfer, and port-forwarding examples.
 
 ## Audio and video
 
@@ -75,8 +89,10 @@ magpie-video-viewer tcp://127.0.0.1:5555 camera/color
 magpie-audio-capture tcp://*:5556 microphone --samplerate 16000
 magpie-audio-player tcp://127.0.0.1:5556 microphone
 
-magpie-video-capture-webrtc robot-01 camera/color --signaling mqtt://broker.example.com:1883
-magpie-video-viewer-webrtc robot-01 camera/color --signaling mqtt://broker.example.com:1883
+magpie-video-capture-webrtc robot-01 camera/color \
+  --role host --signaling https://cloud.example/signal --ice-config auto
+magpie-video-viewer-webrtc robot-01 camera/color \
+  --role client --signaling https://cloud.example/signal --ice-config auto
 ```
 
 ## Discovery
